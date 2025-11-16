@@ -1,17 +1,17 @@
 // ==UserScript==
 // @name         SMAX SGS 222
-// @namespace    https://github.com/fernandobicudo/smax-222/
+// @namespace    https://github.com/fernandobicudo/smax-222
 // @version      1.0.0
 // @description  Destaca termos, pinta células, fixa colunas no SMAX SGS 2.2.2 do TJSP
-// @author       ADRIANO AUGUSTO CARDOSO E SANTOS (em adptação por Luís Bicudo par SGS 2.2.2)
+// @author       ADRIANO AUGUSTO CARDOSO E SANTOS
 // @match        https://suporte.tjsp.jus.br/saw/*
 // @match        https://suporte.tjsp.jus.br/saw/Requests*
 // @run-at       document-idle
 // @grant        none
-// @downloadURL  https://raw.githubusercontent.com/fernandobicudo/smax-sgs-222/main/smax-sgs-222.user.js
-// @updateURL    https://raw.githubusercontent.com/oadrianocardoso/smax-sgs-221/main/smax-sgs-222.user.js
-// @homepageURL  https://github.com/seu-usuario/smax-sgs-221
-// @supportURL   https://github.com/seu-usuario/smax-sgs-221/issues
+// @downloadURL  https://raw.githubusercontent.com/fernandobicudo/smax-222/main/smax-sgs-222.user.js
+// @updateURL    https://raw.githubusercontent.com/fernandobicudo/smax-222/main/smax-sgs-222.user.js
+// @homepageURL  https://github.com/fernandobicudo/smax-222/
+// @supportURL   https://github.com/fernandobicudo/smax-222/issues
 // ==/UserScript==
 
 
@@ -66,8 +66,8 @@
     },
     rosa: {
       cls: 'tmx-hl-pink',
-      whole: [''],
-      substr: [''],
+      whole: ['agravo'],
+      substr: [],
       custom: []
     }
   };
@@ -156,23 +156,12 @@
    * =======================================================*/
 
   const gruposNomes = {
-    "ADRIANO": [0,1,2,3,4,5],
-    "DANIEL CRUZ": [6,7,8,9,10,11],
-    "DANIEL LEAL": [12,13,14,15,16,17],
-    "GLAUCO": [18,19,20,21,22],
-    "ISA / DOUGLAS": [23,24,25,26,27,28],
-    "IVAN": [29,30,31,32,33,34],
-    "JOAO GABRIEL": [35,36,37,38,39,40],
-    "LAIS": [41,42,43,44,45,46],
-    "LEONARDO": [47,48,49,50,51,52],
-    "LUANA": [53,54,55,56,57,58],
-    "LUIS FELIPE": [59,60,61,62,63,64],
-    "MARCELO A": [65,66,67,68,69,70],
-    "MARCELO M": [71,72,73,74,75],
-    "MARLON": [76,77,78,79,80,81],
-    "ROBSON": [82,83,84,85,86,87],
-    "SAMUEL": [88,89,90,91,92,93],
-    "YVES / IONE": [94,95,96,97,98,99],
+    "MATHEUS": [0],
+    "THAIS": [1],
+    "DIEGO": [2],
+    "JEAN": [3],
+    "FELIPY": [4],
+    "THOMAS": [5],
   };
   const COR_OUTROS = 'crimson';
   const MARK_ATTR = 'adMarcado';
@@ -180,7 +169,7 @@
 
   const mapaNome = {};
   for (const [nome, nums] of Object.entries(gruposNomes)) {
-    nums.forEach(n => { mapaNome[String(n).padStart(2, '0')] = nome; });
+    nums.forEach(n => { mapaNome[String(n).padStart(1, '0')] = nome; });
   }
 
   function pickLinks() {
@@ -198,8 +187,9 @@
     const numero = (texto.match(/\d+$/) || [''])[0];
     if (!numero) return;
 
-    const finais2 = numero.slice(-2).padStart(2, '0');
-    const nome = mapaNome[finais2];
+const finais2 = numero.slice(-1); // ainda pode usar para debug
+const digitoValido = encontrarDigitoValido(numero);
+const nome = digitoValido ? mapaNome[digitoValido] : null;
     const cell = link.closest('.slick-cell');
 
     if (!nome) {
@@ -208,23 +198,23 @@
     }
 
       const CORES = {
-          "ADRIANO":       { bg: "#E6E66A", fg: "#000" }, // amarelo suave
-          "DANIEL CRUZ":   { bg: "#CC6666", fg: "#000" }, // vermelho claro
-          "DANIEL LEAL":   { bg: "#E6A85C", fg: "#000" }, // laranja pastel
-          "GLAUCO":        { bg: "#4E9E4E", fg: "#fff" }, // verde médio
-          "ISA / DOUGLAS": { bg: "#5C6FA6", fg: "#fff" }, // azul marinho claro
-          "IVAN":          { bg: "#9A9A52", fg: "#000" }, // oliva claro
-          "JOAO GABRIEL":  { bg: "#5C7ED8", fg: "#fff" }, // azul médio
-          "LAIS":          { bg: "#D966D9", fg: "#000" }, // magenta suave
-          "LEONARDO":      { bg: "#8E5A8E", fg: "#fff" }, // roxo médio
-          "LUANA":         { bg: "#7ACC7A", fg: "#000" }, // verde claro suave
-          "LUIS FELIPE":   { bg: "#5CA3A3", fg: "#000" }, // teal claro
-          "MARCELO A":     { bg: "#A05252", fg: "#fff" }, // marrom suave
-          "MARCELO M":     { bg: "#66CCCC", fg: "#000" }, // ciano suave
-          "MARLON":        { bg: "#A0A0A0", fg: "#000" }, // cinza claro médio
-          "ROBSON":        { bg: "#CCCCCC", fg: "#000" }, // cinza muito claro
-          "SAMUEL":        { bg: "#66A3CC", fg: "#000" }, // azul celeste
-          "YVES / IONE":   { bg: "#4D4D4D", fg: "#fff" }, // grafite
+          "MATHEUS":       { bg: "#E6E66A", fg: "#000" }, // amarelo suave
+          "THAIS":   { bg: "#CC6666", fg: "#000" }, // vermelho claro
+          "DIEGO":   { bg: "#E6A85C", fg: "#000" }, // laranja pastel
+          "JEAN":        { bg: "#4E9E4E", fg: "#fff" }, // verde médio
+          "FELIPY": { bg: "#5C6FA6", fg: "#fff" }, // azul marinho claro
+          "THOMAS":          { bg: "#9A9A52", fg: "#000" }, // oliva claro
+//          "JOAO GABRIEL":  { bg: "#5C7ED8", fg: "#fff" }, // azul médio
+//          "LAIS":          { bg: "#D966D9", fg: "#000" }, // magenta suave
+//          "LEONARDO":      { bg: "#8E5A8E", fg: "#fff" }, // roxo médio
+//          "LUANA":         { bg: "#7ACC7A", fg: "#000" }, // verde claro suave
+//          "LUIS FELIPE":   { bg: "#5CA3A3", fg: "#000" }, // teal claro
+//          "MARCELO A":     { bg: "#A05252", fg: "#fff" }, // marrom suave
+//          "MARCELO M":     { bg: "#66CCCC", fg: "#000" }, // ciano suave
+//          "MARLON":        { bg: "#A0A0A0", fg: "#000" }, // cinza claro médio
+//          "ROBSON":        { bg: "#CCCCCC", fg: "#000" }, // cinza muito claro
+//          "SAMUEL":        { bg: "#66A3CC", fg: "#000" }, // azul celeste
+//          "YVES / IONE":   { bg: "#4D4D4D", fg: "#fff" }, // grafite
 
     };
 
@@ -261,6 +251,21 @@
   function processNameTags() {
     pickLinks().forEach(marcarNomePorID);
   }
+
+    function encontrarDigitoValido(numeroStr) {
+  // garante que trabalhamos com string dos dígitos (sem sinais, sem espaços)
+  const s = String(numeroStr).trim();
+  // percorre da direita para a esquerda
+  for (let i = s.length - 1; i >= 0; i--) {
+    const c = s[i];
+    if (/\d/.test(c)) { // se for dígito
+      const d = Number(c);
+      if (d >= 0 && d <= 5) return String(d); // encontrou um válido
+      // se d entre 6-9, continua para o dígito anterior
+    }
+  }
+  return null; // nenhum dígito válido encontrado
+}
 
   /* =========================================================
    *  3) COLUNA l3 r3: JUIZ/JUÍZA DE DIREITO

@@ -3,7 +3,7 @@
 // @namespace    https://github.com/fernandobicudo/smax-222
 // @version      1.0.0
 // @description  Destaca termos, pinta células, fixa colunas no SMAX SGS 2.2.2 do TJSP
-// @author       ADRIANO AUGUSTO CARDOSO E SANTOS (adaptado para SGS 222 por Luís Bicudo)s
+// @author       ADRIANO AUGUSTO CARDOSO E SANTOS (adaptado para SGS 222 por Luís Bicudo)
 // @match        https://suporte.tjsp.jus.br/saw/*
 // @match        https://suporte.tjsp.jus.br/saw/Requests*
 // @run-at       document-idle

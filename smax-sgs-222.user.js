@@ -3,7 +3,7 @@
 // @namespace    https://github.com/fernandobicudo/smax-222
 // @version      1.0.0
 // @description  Destaca termos, pinta células, fixa colunas no SMAX SGS 2.2.2 do TJSP
-// @author       ADRIANO AUGUSTO CARDOSO E SANTOS (adaptado para SGS 222 por Luís Bicudo)
+// @author       ADRIANO AUGUSTO CARDOSO E SANTOS
 // @match        https://suporte.tjsp.jus.br/saw/*
 // @match        https://suporte.tjsp.jus.br/saw/Requests*
 // @run-at       document-idle
@@ -198,23 +198,23 @@ const nome = digitoValido ? mapaNome[digitoValido] : null;
     }
 
       const CORES = {
-          "MATHEUS":       { bg: "#E6E66A", fg: "#000" }, // amarelo suave
+          "MATHEUS": { bg: "#E6E66A", fg: "#000" }, // amarelo suave
           "THAIS":   { bg: "#CC6666", fg: "#000" }, // vermelho claro
           "DIEGO":   { bg: "#E6A85C", fg: "#000" }, // laranja pastel
-          "JEAN":        { bg: "#4E9E4E", fg: "#fff" }, // verde médio
-          "FELIPY": { bg: "#5C6FA6", fg: "#fff" }, // azul marinho claro
-          "THOMAS":          { bg: "#9A9A52", fg: "#000" }, // oliva claro
-//          "JOAO GABRIEL":  { bg: "#5C7ED8", fg: "#fff" }, // azul médio
-//          "LAIS":          { bg: "#D966D9", fg: "#000" }, // magenta suave
-//          "LEONARDO":      { bg: "#8E5A8E", fg: "#fff" }, // roxo médio
-//          "LUANA":         { bg: "#7ACC7A", fg: "#000" }, // verde claro suave
-//          "LUIS FELIPE":   { bg: "#5CA3A3", fg: "#000" }, // teal claro
-//          "MARCELO A":     { bg: "#A05252", fg: "#fff" }, // marrom suave
-//          "MARCELO M":     { bg: "#66CCCC", fg: "#000" }, // ciano suave
-//          "MARLON":        { bg: "#A0A0A0", fg: "#000" }, // cinza claro médio
-//          "ROBSON":        { bg: "#CCCCCC", fg: "#000" }, // cinza muito claro
-//          "SAMUEL":        { bg: "#66A3CC", fg: "#000" }, // azul celeste
-//          "YVES / IONE":   { bg: "#4D4D4D", fg: "#fff" }, // grafite
+          "JEAN":    { bg: "#4E9E4E", fg: "#fff" }, // verde médio
+          "FELIPY":  { bg: "#5C6FA6", fg: "#fff" }, // azul marinho claro
+          "THOMAS":  { bg: "#9A9A52", fg: "#000" }, // oliva claro
+//          "NOME":  { bg: "#5C7ED8", fg: "#fff" }, // azul médio
+//          "NOME":  { bg: "#D966D9", fg: "#000" }, // magenta suave
+//          "NOME":  { bg: "#8E5A8E", fg: "#fff" }, // roxo médio
+//          "NOME":  { bg: "#7ACC7A", fg: "#000" }, // verde claro suave
+//          "NOME":  { bg: "#5CA3A3", fg: "#000" }, // teal claro
+//          "NOME":  { bg: "#A05252", fg: "#fff" }, // marrom suave
+//          "NOME":  { bg: "#66CCCC", fg: "#000" }, // ciano suave
+//          "NOME":  { bg: "#A0A0A0", fg: "#000" }, // cinza claro médio
+//          "NOME":  { bg: "#CCCCCC", fg: "#000" }, // cinza muito claro
+//          "NOME":  { bg: "#66A3CC", fg: "#000" }, // azul celeste
+//          "NOME":  { bg: "#4D4D4D", fg: "#fff" }, // grafite
 
     };
 

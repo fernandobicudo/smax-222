@@ -1,6 +1,7 @@
 // ==UserScript==
 // @name         Capturar Municípios - Variante B (Spinner-aware)
-// @namespace    http://tampermonkey.net/
+// @namespace    https://github.com/fernandobicudo/smax-222/blob/main/capturar-cidades-aux-jus.js
+// @author       Luís Bicudo
 // @version      1.0
 // @description  Detecta spinner/loading do grid e espera até sumir antes de capturar
 // @match        *://*/*

@@ -60,7 +60,7 @@
     },
     azul: {
       cls: 'tmx-hl-blue',
-      whole: ['jus postulandi','cidadào'],
+      whole: ['download','dowload','documentos','autos', 'baixar','folhas','folha','migrado', ],
       substr: [],
       custom: [/\bju[ií]z(?:a|es)?\b/gi]
     },

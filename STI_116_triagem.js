@@ -1,0 +1,355 @@
+// ==UserScript==
+// @name         SMAX STI 116
+// @namespace    https://github.com/fernandobicudo/smax-222
+// @version      1.0.1
+// @description  Destaca termos, pinta células, fixa colunas no SMAX filas PGM e ENT CONV da SGS para triagem à fila STI 1.1.6
+// @author       ADRIANO AUGUSTO CARDOSO E SANTOS
+// @match        https://suporte.tjsp.jus.br/saw/*
+// @match        https://suporte.tjsp.jus.br/saw/Requests*
+// @run-at       document-idle
+// @grant        none
+// @downloadURL  https://raw.githubusercontent.com/fernandobicudo/smax-222/main/smax-sgs-222.user.js
+// @updateURL    https://raw.githubusercontent.com/fernandobicudo/smax-222/main/smax-sgs-222.user.js
+// @homepageURL  https://github.com/fernandobicudo/smax-222/
+// @supportURL   https://github.com/fernandobicudo/smax-222/issues
+// ==/UserScript==
+
+
+(() => {
+  'use strict';
+
+  /* ====================== ESTILOS ====================== */
+  const STYLE = `
+    .tmx-hl-yellow { background:#ffeb3b; color:#000; font-weight:700; border-radius:5px; padding:0 .14em; }
+    .tmx-hl-red    { background:#d32f2f; color:#fff; font-weight:700; border-radius:3px; padding:0 .16em; }
+    .tmx-hl-green  { background:#2e7d32; color:#fff; font-weight:700; border-radius:3px; padding:0 .14em; }
+    .tmx-hl-blue   { background:#1e88e5; color:#fff; font-weight:700; border-radius:3px; padding:0 .14em; }
+    .tmx-hl-pink   { background:#000; color:#ffeb3b; font-weight:700; border-radius:3px; padding:0 .14em; }
+
+    .tmx-juizdireito-hit { background:#1e88e5 !important; color:#fff !important; font-weight:700 !important; }
+
+    /* pinta a célula inteira para nomes mapeados */
+    .slick-cell.tmx-namecell { font-weight:700 !important; }
+    .slick-cell.tmx-namecell a { color: inherit !important; }
+  `;
+  const styleEl = document.createElement('style');
+  styleEl.textContent = STYLE;
+  document.documentElement.appendChild(styleEl);
+
+  /* =========================================================
+   *  1) DESTAQUES POR GRUPOS DE CORES (em .slick-cell)
+   * =======================================================*/
+  const GROUPS = {
+    amarelo: {
+      cls: 'tmx-hl-yellow',
+      whole: ['integração'],
+      substr: ['acess','mail'],
+      custom: []
+    },
+    vermelho: {
+      cls: 'tmx-hl-red',
+      whole: ['urgente', 'AGU', 'DPE', 'MP', 'Procuradoria', 'Prodam'],
+      substr: [],
+      custom: []
+    },
+    verde: {
+      cls: 'tmx-hl-green',
+      whole: ['MNI','TJWS'],
+      substr: [],
+      custom: []
+    },
+    azul: {
+      cls: 'tmx-hl-blue',
+      whole: ['XML'],
+      substr: [],
+      custom: [/\bju[ií]z(?:a|es)?\b/gi]
+    },
+    rosa: {
+      cls: 'tmx-hl-pink',
+      whole: [''],
+      substr: [],
+      custom: []
+    }
+  };
+
+  const GROUP_ORDER = ['vermelho','rosa','amarelo','verde','azul'];
+
+  const escapeReg = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function buildRegexesFromGroup(g) {
+    const regs = [];
+    if (g.whole?.length) regs.push(new RegExp(`(?<![\\p{L}\\d_])(${g.whole.map(escapeReg).join('|')})(?![\\p{L}\\d_])`, 'giu'));
+    if (g.substr?.length) regs.push(new RegExp(`(${g.substr.map(escapeReg).join('|')})`, 'giu'));
+    if (g.custom?.length) regs.push(...g.custom.map(r => new RegExp(r.source, r.flags || 'giu')));
+    return regs;
+  }
+  const GROUP_LIST = Object.entries(GROUPS).map(([name, cfg]) => ({
+    name, cls: cfg.cls, regexes: buildRegexesFromGroup(cfg)
+  }));
+  const ORDERED_GROUPS = GROUP_LIST.slice().sort(
+    (a,b) => GROUP_ORDER.indexOf(a.name) - GROUP_ORDER.indexOf(b.name)
+  );
+
+  function unwrapHighlights(root) {
+    root.querySelectorAll('.tmx-hl-yellow, .tmx-hl-red, .tmx-hl-green, .tmx-hl-blue, .tmx-hl-pink')
+      .forEach(span => span.replaceWith(document.createTextNode(span.textContent || '')));
+  }
+
+  function highlightWithRegex(container, regex, cls) {
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const t = node.nodeValue;
+        if (!t || !t.trim()) return NodeFilter.FILTER_REJECT;
+        if (node.parentElement?.closest('input,textarea,[contenteditable=""],[contenteditable="true"]')) return NodeFilter.FILTER_REJECT;
+        const pe = node.parentElement;
+        if (!pe) return NodeFilter.FILTER_ACCEPT;
+        if (pe.classList?.contains('tmx-hl-yellow') || pe.classList?.contains('tmx-hl-red') ||
+            pe.classList?.contains('tmx-hl-green')  || pe.classList?.contains('tmx-hl-blue') ||
+            pe.classList?.contains('tmx-hl-pink')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+
+    const nodes = [];
+    for (let n; (n = walker.nextNode()); ) nodes.push(n);
+
+    for (const textNode of nodes) {
+      const text = textNode.nodeValue;
+      if (!regex.test(text)) { regex.lastIndex = 0; continue; }
+      regex.lastIndex = 0;
+
+      const frag = document.createDocumentFragment();
+      let last = 0, m;
+      while ((m = regex.exec(text)) !== null) {
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        const span = document.createElement('span');
+        span.className = cls;
+        span.textContent = m[0];
+        frag.appendChild(span);
+        last = m.index + m[0].length;
+      }
+      if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+      textNode.parentNode.replaceChild(frag, textNode);
+    }
+  }
+
+  function processCell(cell) {
+    const current = (cell.textContent || '').trim();
+    const last = cell.getAttribute('data-tmx-last') || '';
+    if (current === last) return;
+
+    unwrapHighlights(cell);
+    for (const g of ORDERED_GROUPS) {
+      for (const re of g.regexes) highlightWithRegex(cell, re, g.cls);
+    }
+    cell.setAttribute('data-tmx-last', (cell.textContent || '').trim());
+  }
+
+  function processCellHighlights(root = document) {
+    const cells = root.querySelectorAll('.slick-cell');
+    cells.forEach(processCell);
+  }
+
+  /* =========================================================
+   *  2) MARCAR NOMES POR FINAIS DE ID (CELULA INTEIRA COLORIDA)
+   * =======================================================
+
+  const gruposNomes = {
+      "DIEGO": [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24],
+      "JEAN": [25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49],
+      "MATHEUS": [50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74],
+      "THAÍS": [75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99],
+  };
+  const COR_OUTROS = 'crimson';
+  const MARK_ATTR = 'adMarcado';
+  const LINK_SELECTORS = ['a.entity-link-id', '.slick-row a'];
+
+  const mapaNome = {};
+  for (const [nome, nums] of Object.entries(gruposNomes)) {
+    nums.forEach(n => { mapaNome[String(n).padStart(2, '0')] = nome; });
+  }
+
+  function pickLinks() {
+    const set = new Set();
+    for (const sel of LINK_SELECTORS) {
+      document.querySelectorAll(sel).forEach(a => set.add(a));
+    }
+    return Array.from(set);
+  }
+
+  function marcarNomePorID(link) {
+    if (!link) return;
+
+    const texto = (link.textContent || '').trim();
+    const numero = (texto.match(/\d+$/) || [''])[0];
+    if (!numero) return;
+
+      const finais2 = numero.slice(-2).padStart(2, '0'); // ainda pode usar para debug
+      const nome = mapaNome[finais2];
+      const cell = link.closest('.slick-cell');
+
+    if (!nome) {
+      if (!link.dataset[MARK_ATTR]) link.dataset[MARK_ATTR] = '0';
+      return;
+    }
+
+      const CORES = {
+          "MATHEUS": { bg: "#E6E66A", fg: "#000" }, // amarelo suave
+          "THAÍS":   { bg: "#CC6666", fg: "#000" }, // vermelho claro
+          "DIEGO":   { bg: "#E6A85C", fg: "#000" }, // laranja pastel
+          "JEAN":    { bg: "#4E9E4E", fg: "#fff" }, // verde médio
+//          "FELIPY":  { bg: "#5C6FA6", fg: "#fff" }, // azul marinho claro
+//          "THOMAS":  { bg: "#9A9A52", fg: "#000" }, // oliva claro
+//          "NOME":  { bg: "#5C7ED8", fg: "#fff" }, // azul médio
+//          "NOME":  { bg: "#D966D9", fg: "#000" }, // magenta suave
+//          "NOME":  { bg: "#8E5A8E", fg: "#fff" }, // roxo médio
+//          "NOME":  { bg: "#7ACC7A", fg: "#000" }, // verde claro suave
+//          "NOME":  { bg: "#5CA3A3", fg: "#000" }, // teal claro
+//          "NOME":  { bg: "#A05252", fg: "#fff" }, // marrom suave
+//          "NOME":  { bg: "#66CCCC", fg: "#000" }, // ciano suave
+//          "NOME":  { bg: "#A0A0A0", fg: "#000" }, // cinza claro médio
+//          "NOME":  { bg: "#CCCCCC", fg: "#000" }, // cinza muito claro
+//          "NOME":  { bg: "#66A3CC", fg: "#000" }, // azul celeste
+//          "NOME":  { bg: "#4D4D4D", fg: "#fff" }, // grafite
+
+    };
+
+
+    if (cell) {
+      const { bg, fg } = CORES[nome] || { bg: '', fg: '' };
+      if (bg) {
+        cell.classList.add('tmx-namecell');
+        cell.style.background = bg;
+        cell.style.color = fg || '';
+        cell.querySelectorAll('a').forEach(a => { a.style.color = 'inherit'; });
+      }
+    }
+
+    if (link.dataset[MARK_ATTR]) return;
+
+    const tag = document.createElement('span');
+    tag.textContent = ' ' + nome;
+    tag.style.marginLeft = '6px';
+    tag.style.fontWeight = '600';
+    if (CORES[nome]) {
+      tag.style.background = CORES[nome].bg;
+      tag.style.color = CORES[nome].fg;
+      tag.style.padding = '0 4px';
+      tag.style.borderRadius = '4px';
+    } else {
+      tag.style.color = COR_OUTROS;
+    }
+    link.insertAdjacentElement('afterend', tag);
+
+    link.dataset[MARK_ATTR] = '1';
+  }
+
+  function processNameTags() {
+    pickLinks().forEach(marcarNomePorID);
+  }
+
+    function encontrarDigitoValido(numeroStr) {
+  // garante que trabalhamos com string dos dígitos (sem sinais, sem espaços)
+  const s = String(numeroStr).trim();
+  // percorre da direita para a esquerda
+  for (let i = s.length - 1; i >= 0; i--) {
+    const c = s[i];
+    if (/\d/.test(c)) { // se for dígito
+      const d = Number(c);
+      if (d >= 0 && d <= 5) return String(d); // encontrou um válido
+      // se d entre 6-9, continua para o dígito anterior
+    }
+  }
+  return null; // nenhum dígito válido encontrado
+}
+
+  /* =========================================================
+   *  3) COLUNA l3 r3: JUIZ/JUÍZA DE DIREITO
+   * =======================================================
+  const COL_SELECTOR = '.slick-cell.l3.r3';
+  const RE_MAGISTRADO = /\b(?:(ju[ií]z(?:a)?\s+de\s+direito)|(1[ºª]\s+ju[ií]z(?:a)?\s+substitut[oa]))\b/i;
+
+  function updateSolicitanteCells(root = document) {
+    root.querySelectorAll(COL_SELECTOR).forEach(el => {
+      const txt = (el.textContent || '').trim();
+      if (RE_MAGISTRADO.test(txt)) {
+        el.classList.add('tmx-juizdireito-hit');
+      } else {
+        el.classList.remove('tmx-juizdireito-hit');
+      }
+    });
+  }
+
+  =========================================================
+   *  4) ORQUESTRAÇÃO
+   * =======================================================
+  const debounced = (fn, wait = 120) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), wait); }; };
+  const runAll = debounced(() => {
+    processCellHighlights();
+    processNameTags();
+    updateSolicitanteCells();
+  }, 80);
+
+  runAll();
+  const obs = new MutationObserver(runAll);
+  obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true });
+  setInterval(runAll, 1500);
+*/
+    /* =========================================================
+   *  AUMENTAR TAMANHO DA EXIBIÇÃO DOS COMENTÁRIOS NAS DISCUSSÕES
+   * =======================================================*/
+
+(function () {
+  'use strict';
+
+  const CSS_ID = 'tmx-auto-height-comment-items';
+
+  function injectCss() {
+    if (document.getElementById(CSS_ID)) return;
+    const style = document.createElement('style');
+    style.id = CSS_ID;
+    style.textContent = `
+      .comment-items {
+        height: auto !important;
+        max-height: none !important;
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  function applyInlineStyle(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.maxHeight = 'none';
+  }
+
+  function applyToExisting() {
+    document.querySelectorAll('.comment-items').forEach(applyInlineStyle);
+  }
+
+  function observeDom() {
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (m.addedNodes && m.addedNodes.length) {
+          m.addedNodes.forEach(node => {
+            if (node.nodeType !== 1) return;
+            if (node.matches && node.matches('.comment-items')) {
+              applyInlineStyle(node);
+            } else {
+              node.querySelectorAll && node.querySelectorAll('.comment-items').forEach(applyInlineStyle);
+            }
+          });
+        }
+      }
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+  }
+
+  injectCss();
+  applyToExisting();
+  observeDom();
+})();
+
+})();
